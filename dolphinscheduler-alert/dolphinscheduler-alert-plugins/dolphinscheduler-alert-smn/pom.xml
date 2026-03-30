@@ -48,6 +48,20 @@
             <artifactId>dolphinscheduler-common</artifactId>
             <scope>provided</scope>
         </dependency>
+
+        <!-- Huawei Cloud SDK Core -->
+        <dependency>
+            <groupId>com.huaweicloud.sdk</groupId>
+            <artifactId>huaweicloud-sdk-core</artifactId>
+            <version>3.1.56</version>
+        </dependency>
+
+        <!-- Huawei Cloud SDK SMN -->
+        <dependency>
+            <groupId>com.huaweicloud.sdk</groupId>
+            <artifactId>huaweicloud-sdk-smn</artifactId>
+            <version>3.1.56</version>
+        </dependency>
     </dependencies>
 
     <build>

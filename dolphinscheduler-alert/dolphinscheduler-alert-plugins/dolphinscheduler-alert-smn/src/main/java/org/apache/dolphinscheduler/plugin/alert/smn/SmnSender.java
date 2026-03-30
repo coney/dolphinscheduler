@@ -18,18 +18,18 @@
 package org.apache.dolphinscheduler.plugin.alert.smn;
 
 import org.apache.dolphinscheduler.alert.api.AlertResult;
-import org.apache.dolphinscheduler.common.utils.JSONUtils;
 
-import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 
 import lombok.extern.slf4j.Slf4j;
-import okhttp3.MediaType;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.RequestBody;
-import okhttp3.Response;
+
+import com.huaweicloud.sdk.core.auth.BasicCredentials;
+import com.huaweicloud.sdk.core.http.HttpConfig;
+import com.huaweicloud.sdk.core.region.Region;
+import com.huaweicloud.sdk.smn.v2.SmnClient;
+import com.huaweicloud.sdk.smn.v2.model.PublishMessageRequest;
+import com.huaweicloud.sdk.smn.v2.model.PublishMessageRequestBody;
+import com.huaweicloud.sdk.smn.v2.model.PublishMessageResponse;
 
 @Slf4j
 public final class SmnSender {
@@ -37,7 +37,8 @@ public final class SmnSender {
     private final String smnEndpoint;
     private final String projectId;
     private final String topicUrn;
-    private final String xAuthToken;
+    private final String accessKey;
+    private final String secretKey;
     private final String subject;
     private final String messageContent;
 
@@ -45,7 +46,8 @@ public final class SmnSender {
         smnEndpoint = params.get(SmnAlertConstants.NAME_SMN_ENDPOINT);
         projectId = params.get(SmnAlertConstants.NAME_PROJECT_ID);
         topicUrn = params.get(SmnAlertConstants.NAME_TOPIC_URN);
-        xAuthToken = params.get(SmnAlertConstants.NAME_X_AUTH_TOKEN);
+        accessKey = params.get(SmnAlertConstants.NAME_ACCESS_KEY);
+        secretKey = params.get(SmnAlertConstants.NAME_SECRET_KEY);
         subject = params.get(SmnAlertConstants.NAME_SUBJECT);
         messageContent = params.get(SmnAlertConstants.NAME_MESSAGE_CONTENT);
     }
@@ -54,51 +56,37 @@ public final class SmnSender {
         AlertResult alertResult = new AlertResult();
 
         try {
-            String url = buildUrl();
-            Map<String, Object> requestBody = buildRequestBody(title, content);
-            String jsonBody = JSONUtils.toJsonString(requestBody);
+            // Create SMN client with AK/SK authentication
+            SmnClient client = createSmnClient();
 
-            log.info("Sending SMN alert, url: {}, requestBody: {}", url, jsonBody);
+            // Build the message request
+            String finalSubject = (subject != null && !subject.isEmpty()) ? subject : title;
+            String finalMessage = (messageContent != null && !messageContent.isEmpty()) ? messageContent : content;
 
-            // Create OkHttpClient with timeout
-            OkHttpClient client = new OkHttpClient.Builder()
-                    .connectTimeout(SmnAlertConstants.DEFAULT_TIMEOUT, TimeUnit.MILLISECONDS)
-                    .writeTimeout(SmnAlertConstants.DEFAULT_TIMEOUT, TimeUnit.MILLISECONDS)
-                    .readTimeout(SmnAlertConstants.DEFAULT_TIMEOUT, TimeUnit.MILLISECONDS)
-                    .build();
+            PublishMessageRequestBody requestBody = new PublishMessageRequestBody()
+                    .withSubject(finalSubject)
+                    .withMessage(finalMessage);
 
-            // Build request
-            Request request = new Request.Builder()
-                    .url(url)
-                    .header("X-Auth-Token", xAuthToken)
-                    .header("Content-Type", "application/json")
-                    .post(RequestBody.create(jsonBody, MediaType.parse("application/json")))
-                    .build();
+            PublishMessageRequest request = new PublishMessageRequest()
+                    .withTopicUrn(topicUrn)
+                    .withBody(requestBody);
 
-            // Execute request
-            try (Response response = client.newCall(request).execute()) {
-                int statusCode = response.code();
-                String responseBody = response.body() != null ? response.body().string() : "";
+            log.info("Sending SMN alert, topicUrn: {}, subject: {}, message: {}", topicUrn, finalSubject, finalMessage);
 
-                log.info("SMN alert response, statusCode: {}, body: {}", statusCode, responseBody);
+            // Send the message
+            PublishMessageResponse response = client.publishMessage(request);
 
-                if (statusCode >= 200 && statusCode < 300) {
-                    // Check if response contains message_id
-                    if (responseBody.contains("message_id")) {
-                        alertResult.setSuccess(true);
-                        alertResult.setMessage("Send SMN alert success, response: " + responseBody);
-                    } else {
-                        alertResult.setSuccess(false);
-                        alertResult.setMessage(
-                                "Send SMN alert failed, response does not contain message_id: " + responseBody);
-                    }
-                } else {
-                    log.error("Send SMN alert failed, statusCode: {}, body: {}", statusCode, responseBody);
-                    alertResult.setSuccess(false);
-                    alertResult
-                            .setMessage("Send SMN alert failed, statusCode: " + statusCode + ", body: " + responseBody);
-                }
+            log.info("SMN alert response, messageId: {}, requestId: {}",
+                    response.getMessageId(), response.getRequestId());
+
+            if (response.getMessageId() != null && !response.getMessageId().isEmpty()) {
+                alertResult.setSuccess(true);
+                alertResult.setMessage("Send SMN alert success, messageId: " + response.getMessageId());
+            } else {
+                alertResult.setSuccess(false);
+                alertResult.setMessage("Send SMN alert failed, no messageId returned");
             }
+
         } catch (Exception e) {
             log.error("Send SMN alert error", e);
             alertResult.setSuccess(false);
@@ -108,22 +96,42 @@ public final class SmnSender {
         return alertResult;
     }
 
-    private String buildUrl() {
-        // URL format: {smnEndpoint}/v2/{project_id}/notifications/topics/{topic_urn}/publish
-        return smnEndpoint + "/v2/" + projectId + "/notifications/topics/" + topicUrn + "/publish";
+    private SmnClient createSmnClient() {
+        // Create credentials with AK/SK
+        BasicCredentials auth = new BasicCredentials()
+                .withAk(accessKey)
+                .withSk(secretKey)
+                .withProjectId(projectId);
+
+        // Configure HTTP settings
+        HttpConfig httpConfig = HttpConfig.getDefaultHttpConfig();
+
+        // Extract region from endpoint (e.g., cn-north-4 from https://smn.cn-north-4.myhuaweicloud.com)
+        String regionName = extractRegionFromEndpoint(smnEndpoint);
+        Region region = new Region(regionName, smnEndpoint);
+
+        // Create SMN client
+        return SmnClient.newBuilder()
+                .withCredential(auth)
+                .withRegion(region)
+                .withHttpConfig(httpConfig)
+                .build();
     }
 
-    private Map<String, Object> buildRequestBody(String title, String content) {
-        Map<String, Object> requestBody = new HashMap<>();
-
-        // Use configured subject if available, otherwise use title
-        String finalSubject = (subject != null && !subject.isEmpty()) ? subject : title;
-        requestBody.put("subject", finalSubject);
-
-        // Use configured messageContent if available, otherwise use content
-        String finalMessage = (messageContent != null && !messageContent.isEmpty()) ? messageContent : content;
-        requestBody.put("message", finalMessage);
-
-        return requestBody;
+    private String extractRegionFromEndpoint(String endpoint) {
+        // Extract region from endpoint URL
+        // Example: https://smn.cn-north-4.myhuaweicloud.com -> cn-north-4
+        try {
+            String[] parts = endpoint.split("\\.");
+            if (parts.length >= 2) {
+                // parts[0] = "https://smn"
+                // parts[1] = "cn-north-4"
+                return parts[1];
+            }
+        } catch (Exception e) {
+            log.warn("Failed to extract region from endpoint: {}, using default", endpoint);
+        }
+        // Default region if extraction fails
+        return "cn-north-4";
     }
 }

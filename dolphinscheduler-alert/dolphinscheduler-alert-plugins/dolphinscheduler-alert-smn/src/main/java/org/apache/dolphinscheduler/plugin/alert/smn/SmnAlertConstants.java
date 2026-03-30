@@ -31,8 +31,12 @@ public final class SmnAlertConstants {
     public static final String TOPIC_URN = "$t('topicUrn')";
     public static final String NAME_TOPIC_URN = "topicUrn";
 
-    public static final String X_AUTH_TOKEN = "$t('xAuthToken')";
-    public static final String NAME_X_AUTH_TOKEN = "xAuthToken";
+    // AK/SK authentication (replacing X-Auth-Token)
+    public static final String ACCESS_KEY = "$t('accessKey')";
+    public static final String NAME_ACCESS_KEY = "accessKey";
+
+    public static final String SECRET_KEY = "$t('secretKey')";
+    public static final String NAME_SECRET_KEY = "secretKey";
 
     public static final String SUBJECT = "$t('subject')";
     public static final String NAME_SUBJECT = "subject";

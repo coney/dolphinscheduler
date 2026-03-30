@@ -66,10 +66,21 @@ public final class SmnAlertChannelFactory implements AlertChannelFactory {
                         .build())
                 .build();
 
-        InputParam xAuthToken = InputParam.newBuilder(
-                SmnAlertConstants.NAME_X_AUTH_TOKEN,
-                SmnAlertConstants.X_AUTH_TOKEN)
-                .setPlaceholder("your-x-auth-token")
+        // AK/SK authentication parameters (replacing X-Auth-Token)
+        InputParam accessKey = InputParam.newBuilder(
+                SmnAlertConstants.NAME_ACCESS_KEY,
+                SmnAlertConstants.ACCESS_KEY)
+                .setPlaceholder("your-access-key-id")
+                .addValidate(Validate.newBuilder()
+                        .setRequired(true)
+                        .build())
+                .build();
+
+        InputParam secretKey = InputParam.newBuilder(
+                SmnAlertConstants.NAME_SECRET_KEY,
+                SmnAlertConstants.SECRET_KEY)
+                .setPlaceholder("your-secret-access-key")
+                .setType("password")
                 .addValidate(Validate.newBuilder()
                         .setRequired(true)
                         .build())
@@ -93,7 +104,7 @@ public final class SmnAlertChannelFactory implements AlertChannelFactory {
                         .build())
                 .build();
 
-        return Arrays.asList(smnEndpoint, projectId, topicUrn, xAuthToken, subject, messageContent);
+        return Arrays.asList(smnEndpoint, projectId, topicUrn, accessKey, secretKey, subject, messageContent);
     }
 
     @Override
