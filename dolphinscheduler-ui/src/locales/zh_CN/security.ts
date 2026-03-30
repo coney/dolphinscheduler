@@ -274,7 +274,15 @@ export default {
     accessKeyId: 'AccessKeyId',
     accessKeySecret: 'AccessKeySecret',
     annotations: '注释',
-    generatorURL: '生成地址'
+    generatorURL: '生成地址',
+    // SMN alert plugin fields
+    smnEndpoint: 'SMN服务终端节点',
+    projectId: '项目ID',
+    topicUrn: '主题URN',
+    accessKey: '访问密钥ID (AK)',
+    secretKey: '秘密访问密钥 (SK)',
+    subject: '消息主题',
+    messageContent: '消息内容'
   },
   k8s_namespace: {
     create_namespace: '创建命名空间',

@@ -275,7 +275,15 @@ export default {
     accessKeyId: 'AccessKeyId',
     accessKeySecret: 'AccessKeySecret',
     annotations: 'Annotations',
-    generatorURL: 'GeneratorURL'
+    generatorURL: 'GeneratorURL',
+    // SMN alert plugin fields
+    smnEndpoint: 'SMN Service Endpoint',
+    projectId: 'Project ID',
+    topicUrn: 'Topic URN',
+    accessKey: 'Access Key ID (AK)',
+    secretKey: 'Secret Access Key (SK)',
+    subject: 'Message Subject',
+    messageContent: 'Message Content'
   },
   k8s_namespace: {
     create_namespace: 'Create Namespace',
