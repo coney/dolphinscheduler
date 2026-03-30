@@ -26,10 +26,11 @@ spring:
     location: classpath:standalone-banner.txt
   sql:
     init:
+      mode: never
       schema-locations: classpath:sql/dolphinscheduler_h2.sql
   datasource:
       driver-class-name: org.h2.Driver
-      url: jdbc:h2:mem:dolphinscheduler;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=true
+      url: jdbc:h2:file:./standalone-server/h2/dolphinscheduler;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=true
       username: sa
       password: ""
       hikari:

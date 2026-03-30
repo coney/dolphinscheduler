@@ -55,3 +55,15 @@ dolphinscheduler-master/logs
 dolphinscheduler-api/logs
 __pycache__
 ds_schema_check_test
+
+# Local database files
+*.db
+*.h2.db
+*.mv.db
+*.trace.db
+h2/
+standalone-server/
+
+# Local logs
+logs/
+*.log
